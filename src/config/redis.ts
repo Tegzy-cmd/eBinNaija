@@ -1,9 +1,9 @@
 import Redis from 'ioredis';
 
 const redis = new Redis({
-  host: "redis-16839.c341.af-south-1-1.ec2.cloud.redislabs.com",  // Default to localhost if not set
-  port: 16839, // Default to port 6379 if not set
-  password: "SjIcjY0zI6SU6jYXtCexotpL8I4QZ9lt",
+  host: process.env.REDIS_HOST || 'localhost', // Default to localhost if not set
+  port: parseInt(process.env.REDIS_PORT || '6379', 10), // Default to port 6379 if not set
+  password: process.env.REDIS_PASSWORD || undefined, // Ensure this is set in your environment variables
   enableAutoPipelining: true,
   enableOfflineQueue: false,
   reconnectOnError: (err) => {
