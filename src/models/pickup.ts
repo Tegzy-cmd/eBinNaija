@@ -6,6 +6,10 @@ export interface IPickup extends Document {
   companyID?: string;
   wasteImageUrl: string;
   wasteType: string;
+  location: {
+    type: string;
+    coordinates: [number, number]; // [longitude, latitude]
+  };
   status: 'requested' | 'accepted' | 'enroute' | 'delivered' | 'processed';
   scheduledAt: Date;
 }
@@ -15,6 +19,10 @@ const pickupSchema = new Schema<IPickup>({
   companyID: { type: String, required: true },
   wasteImageUrl: { type: String, required: true },
   wasteType: { type: String, required: true },
+  location: {
+    type: { type: String, enum: ['Point'], required: true },
+    coordinates: { type: [Number], required: true }
+  },
   status: { 
     type: String, 
     enum: ['requested', 'accepted', 'enroute', 'delivered', 'processed'],

@@ -21,6 +21,12 @@ export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
     const token = await authService.login({ email, password });
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+    });
     res.status(200).json({ success: true, token });
   } catch (error: any) {
     res.status(401).json({ success: false, message: error.message });
@@ -84,12 +90,33 @@ export const resetPassword = async (req: Request, res: Response) => {
  */
 export const me = async (req: Request, res: Response) => {
   try {
-    // @ts-expect-error: userId injected by auth middleware
-    const userId = req.user.id;
+    const userId = req.user?.id;
+
+    if (!userId) {
+      // Handle case where user ID is missing in the request
+      throw new Error('User ID not found in request');
+    }
+
+    console.log(`Fetching profile for user ID: ${userId}`);
+    
+    // Fetch user profile using the service layer
     const user = await authService.me(userId);
+
+    // Return the user profile data if found
+    if (!user) {
+      throw new Error('User not found');
+    }
+
     res.status(200).json({ success: true, data: user });
-  } catch (error: any) {
-    res.status(404).json({ success: false, message: error.message });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'An error occurred while fetching user profile.';
+    console.error('Error fetching user profile:', errorMessage);
+
+    // Return specific error message based on the context
+    res.status(500).json({
+      success: false,
+      message: errorMessage,
+    });
   }
 };
 

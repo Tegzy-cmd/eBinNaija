@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import redis from '../config/redis';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'supersecret';
 
 interface DecodedToken extends JwtPayload {
   id: string;
@@ -11,12 +10,11 @@ interface DecodedToken extends JwtPayload {
 
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader?.startsWith('Bearer ')) {
+  
+    const {token} = req.cookies;
+    if (!token) {
       return res.status(401).json({ message: 'Authorization token missing' });
     }
-
-    const token = authHeader.split(' ')[1];
 
     // 🔒 Check if blacklisted
     const isBlacklisted = await redis.get(`bl_${token}`);
@@ -25,7 +23,8 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
     }
 
     // ✅ Verify & decode token
-    const decoded = jwt.verify(token, JWT_SECRET) as DecodedToken;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as DecodedToken;
+    console.log('Decoded token:', decoded); // Debugging log
     req.user = { id: decoded.id, role: decoded.role }; // 👈 add proper typing instead of `any`
 
     next();

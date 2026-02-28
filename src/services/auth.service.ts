@@ -6,7 +6,6 @@ import redisService from './redis.service';
 import { verificationTemplate, resetPasswordTemplate } from '../utils/emailTemplates';
 import { sendEmail } from '../utils/email';
 
-const JWT_SECRET = process.env.JWT_SECRET + ""; // Use a strong secret in production
 
 /**
  * Register a new user
@@ -55,7 +54,7 @@ export const login = async ({
   const isVerified = user.verified;
   if (!isVerified) throw new Error('Email not verified');
 
-  return jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, {
+  return jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET!, {
     expiresIn: '7d'});
 };
 
@@ -121,7 +120,7 @@ export const resetPassword = async (token: string, newPassword: string): Promise
  * Get authenticated user profile
  */
 export const me = async (userId: string): Promise<IUser> => {
-  const user = await User.findById(userId).select('-password');
+  const user = await User.findById(userId);
   if (!user) throw new Error('User not found');
   return user.toObject();
 };
